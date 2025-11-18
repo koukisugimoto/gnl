@@ -6,54 +6,11 @@
 /*   By: kosugimo <kosugimo@student.42tokyo.jp>     +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/11/08 04:46:08 by kosugimo          #+#    #+#             */
-/*   Updated: 2025/11/12 06:08:10 by kosugimo         ###   ########.fr       */
+/*   Updated: 2025/11/18 11:03:50 by kosugimo         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
 #include "get_next_line.h"
-
-static char	*is_newline_char(char *str)
-{
-	if (!str)
-		return (NULL);
-	while (*str)
-	{
-		if (*str == '\n')
-			return ((char *)str);
-		str++;
-	}
-	if (*str == '\n')
-		return ((char *)str);
-	return (NULL);
-}
-
-static char	*dup_and_free(char *dest, char *src, long read_result)
-{
-	char	*duped;
-	size_t	dest_len;
-	size_t	index;
-
-	dest_len = 0;
-	if (dest)
-		dest_len = ft_strlen(dest);
-	index = 0;
-	duped = malloc(sizeof(char) * (dest_len + read_result + 1));
-	if (!duped)
-		return (NULL);
-	while (index < dest_len)
-	{
-		duped[index] = dest[index];
-		index++;
-	}
-	index = 0;
-	while (index < read_result)
-	{
-		duped[dest_len + index] = src[index];
-		index++;
-	}
-	duped[dest_len + index] = '\0';
-	return (free(dest), duped);
-}
 
 static char	*new_storage(char *old, long start_to_newline)
 {
@@ -74,67 +31,107 @@ static char	*new_storage(char *old, long start_to_newline)
 	return (free(old), new);
 }
 
-char	*get_next_line(int fd)
+static char	*read_to_storage(int fd, char *storage)
 {
-	static char	*storage;
-	char		*tmp;
-	long		read_result;
-	long		len;
-	long		index;
-	char		*newline_ptr;
-	char		*new_stash;
+	ssize_t	read_result;
+	char	*tmp;
 
 	read_result = 1;
 	tmp = malloc(sizeof(char) * (BUFFER_SIZE + 1));
 	if (!tmp)
-		return (NULL);
+		return (free(storage), NULL);
 	while (0 < read_result && !is_newline_char(storage))
 	{
+		read_result = read(fd, tmp, BUFFER_SIZE);
 		if (0 < read_result)
 		{
-			read_result = read(fd, tmp, BUFFER_SIZE);
-			if (read_result < 0)
-				break ;
-			else if (0 < read_result)
-			{
-				tmp[read_result] = '\0';
-				storage = dup_and_free(storage, tmp, read_result);
-				if (!storage)
-					read_result = -1;
-			}
+			tmp[read_result] = '\0';
+			storage = dup_and_free(storage, tmp, read_result);
+			if (!storage)
+				return (free(tmp), NULL);
 		}
 	}
 	free(tmp);
-	if (read_result < 0)
+	if (read_result == -1)
 		return (free(storage), NULL);
-	newline_ptr = is_newline_char(storage);
-	index = -1;
-	if (newline_ptr)
-	{
-		len = newline_ptr - storage + 1;
-		tmp = malloc(sizeof(char) * (len + 1));
-		if (!tmp)
-			return (free(storage), NULL);
-		while (++index < len)
-			tmp[index] = storage[index];
-		tmp[len] = '\0';
-		new_stash = new_storage(storage, len);
-		if (!new_stash)
-			return (free(tmp), NULL);
-		storage = new_stash;
-		return (tmp);
-	}
-	else if (read_result == 0 && storage)
-	{
-		len = ft_strlen(storage);
-		tmp = malloc(sizeof(char) * (len + 1));
-		if (!tmp)
-			return (free(storage), NULL);
-		while (++index < len)
-			tmp[index] = storage[index];
-		tmp[len] = '\0';
-		return (free(storage), tmp);
-	}
-	else if (read_result == 0 && !storage)
-		return (NULL);
+	return (storage);
 }
+
+static char	*make_line(char *storage)
+{
+	char	*tmp;
+	char	*newline_ptr;
+	size_t	len;
+	size_t	index;
+
+	if (!storage || !storage[0])
+		return (NULL);
+	newline_ptr = is_newline_char(storage);
+	if (newline_ptr)
+		len = newline_ptr - storage + 1;
+	else
+		len = ft_strlen(storage);
+	tmp = malloc(sizeof(char) * (len + 1));
+	if (!tmp)
+		return (NULL);
+	index = -1;
+	while (++index < len)
+		tmp[index] = storage[index];
+	tmp[len] = '\0';
+	return (tmp);
+}
+
+char	*get_next_line(int fd)
+{
+	static char	*storage;
+	char		*tmp;
+	char		*new_stash;
+
+	if (fd < 0 || BUFFER_SIZE <= 0)
+		return (NULL);
+	storage = read_to_storage(fd, storage);
+	if (!storage)
+		return (NULL);
+	tmp = make_line(storage);
+	if (!tmp)
+	{
+		free(storage);
+		storage = NULL;
+		return (NULL);
+	}
+	new_stash = new_storage(storage, ft_strlen(tmp));
+	if (!new_stash)
+		return (free(tmp), NULL);
+	storage = new_stash;
+	return (tmp);
+}
+
+// #include <fcntl.h>
+// #include <stdio.h>
+// #include <stdlib.h>
+// #include <unistd.h>
+
+// int	main(void)
+// {
+// 	int		fd;
+// 	char	*line;
+
+// 	fd = open("test_no_nl.txt", O_RDONLY);
+// 	// if (fd == -1)
+// 	// {
+// 	// 	printf("Error: Could not open file.\n");
+// 	// 	return (1);
+// 	// }
+// 	printf("--- Reading Start ---\n");
+// 	while (1)
+// 	{
+// 		line = get_next_line(fd);
+// 		if (line == NULL)
+// 			break ;
+// 		printf("%s", line);
+// 		free(line);
+// 	}
+// 	printf("--- Reading End ---\n");
+// 	close(fd);
+// 	return (0);
+// }
