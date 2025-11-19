@@ -6,7 +6,7 @@
 /*   By: kosugimo <kosugimo@student.42tokyo.jp>     +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/11/08 04:46:08 by kosugimo          #+#    #+#             */
-/*   Updated: 2025/11/18 11:03:50 by kosugimo         ###   ########.fr       */
+/*   Updated: 2025/11/19 17:19:05 by kosugimo         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -45,7 +45,6 @@ static char	*read_to_storage(int fd, char *storage)
 		read_result = read(fd, tmp, BUFFER_SIZE);
 		if (0 < read_result)
 		{
-			tmp[read_result] = '\0';
 			storage = dup_and_free(storage, tmp, read_result);
 			if (!storage)
 				return (free(tmp), NULL);
@@ -101,7 +100,11 @@ char	*get_next_line(int fd)
 	}
 	new_stash = new_storage(storage, ft_strlen(tmp));
 	if (!new_stash)
-		return (free(tmp), NULL);
+	{
+		free(tmp);
+		storage = NULL;
+		return (NULL);
+	}
 	storage = new_stash;
 	return (tmp);
 }

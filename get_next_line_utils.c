@@ -6,7 +6,7 @@
 /*   By: kosugimo <kosugimo@student.42tokyo.jp>     +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/11/12 03:33:24 by kosugimo          #+#    #+#             */
-/*   Updated: 2025/11/16 11:54:21 by kosugimo         ###   ########.fr       */
+/*   Updated: 2025/11/19 16:14:48 by kosugimo         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -34,7 +34,7 @@ char	*dup_and_free(char *dest, char *src, long read_result)
 	index = 0;
 	duped = malloc(sizeof(char) * (dest_len + read_result + 1));
 	if (!duped)
-		return (NULL);
+		return (free(dest), NULL);
 	while (index < dest_len)
 	{
 		duped[index] = dest[index];
