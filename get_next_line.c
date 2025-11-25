@@ -6,7 +6,7 @@
 /*   By: kosugimo <kosugimo@student.42tokyo.jp>     +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/11/08 04:46:08 by kosugimo          #+#    #+#             */
-/*   Updated: 2025/11/23 01:35:47 by kosugimo         ###   ########.fr       */
+/*   Updated: 2025/11/25 19:12:45 by kosugimo         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -37,12 +37,12 @@ static char	*read_to_storage(int fd, char *storage)
 	char	*tmp;
 
 	read_result = 1;
-	tmp = malloc(sizeof(char) * ((size_t)BUFFER_SIZE + 1));
+	tmp = malloc(sizeof(char) * (BUFFER_SIZE + 1));
 	if (!tmp)
 		return (free(storage), NULL);
 	while (0 < read_result && !is_newline_char(storage))
 	{
-		read_result = read(fd, tmp, (size_t)BUFFER_SIZE);
+		read_result = read(fd, tmp, BUFFER_SIZE);
 		if (0 < read_result)
 		{
 			storage = dup_and_free(storage, tmp, read_result);
